@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Livesvar</title>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<style>
+:root{
+  --bg:#f6f4ef; --panel:#ffffff; --ink:#1d2433; --muted:#6b7280; --line:#e3e0d8;
+  --accent:#2f5d8a; --accent2:#e07a3f; --ok:#2e8b57; --warn:#c0392b;
+  --c1:#2f5d8a; --c2:#e07a3f; --c3:#3a9d8f; --c4:#b5487a; --c5:#7a5cc0; --c6:#c9a227; --c7:#4f7d3a; --c8:#a0522d;
+  --radius:14px;
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+
+/* ---------- Felles knapper ---------- */
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:.5em .9em;display:inline-flex;align-items:center;gap:.4em;white-space:nowrap}
+.btn:hover{border-color:#c9c4b8}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.danger{color:var(--warn)}
+.btn:disabled{opacity:.45;cursor:default}
+
+/* ---------- Startside ---------- */
+#landing{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px}
+.landing-card{background:var(--panel);border-radius:22px;padding:36px 32px;max-width:420px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.07);text-align:center}
+.landing-card h1{margin:0 0 6px;font-size:2rem}
+.landing-card p{color:var(--muted);margin:0 0 24px}
+.code-input{width:100%;font-size:2.2rem;letter-spacing:.25em;text-align:center;text-transform:uppercase;padding:.35em;border:2px solid var(--line);border-radius:14px;margin-bottom:14px}
+.code-input:focus{outline:none;border-color:var(--accent)}
+.big-btn{width:100%;font-size:1.25rem;padding:.75em;border-radius:14px;border:none;background:var(--accent);color:#fff;font-weight:600}
+.teacher-link{display:inline-block;margin-top:26px;color:var(--muted);font-size:.9rem}
+
+/* ---------- Elevside ---------- */
+#student{min-height:100%;display:flex;flex-direction:column;max-width:560px;margin:0 auto;padding:18px 16px 28px}
+.s-top{display:flex;justify-content:space-between;align-items:center;font-size:.9rem;color:var(--muted);margin-bottom:18px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#bbb;margin-right:6px;vertical-align:middle}
+.dot.ok{background:var(--ok)} .dot.bad{background:var(--warn)}
+.s-question{font-size:1.45rem;font-weight:650;line-height:1.3;margin:4px 0 20px;white-space:pre-wrap;overflow-wrap:anywhere}
+.s-area{background:var(--panel);border-radius:18px;padding:18px;box-shadow:0 4px 18px rgba(0,0,0,.05)}
+.s-area textarea,.s-area input[type=text]{width:100%;font-size:1.2rem;padding:.6em .7em;border:2px solid var(--line);border-radius:12px;resize:vertical}
+.s-area textarea:focus,.s-area input:focus{outline:none;border-color:var(--accent)}
+.s-count{text-align:right;font-size:.8rem;color:var(--muted);margin:4px 2px 12px}
+.choice{display:block;width:100%;text-align:left;font-size:1.15rem;padding:.8em 1em;margin-bottom:10px;border-radius:12px;border:2px solid var(--line);background:#fff}
+.choice.sel{border-color:var(--accent);background:#e8f0f8;font-weight:600}
+.s-msg{text-align:center;padding:14px;border-radius:12px;margin-top:14px;font-weight:600}
+.s-msg.ok{background:#e4f3ea;color:#1f6b42}
+.s-msg.err{background:#fbe7e5;color:#9b2c22}
+.s-msg.info{background:#eef1f6;color:#3b4a63}
+.s-wait{text-align:center;color:var(--muted);padding:40px 10px;font-size:1.1rem}
+.s-sent{margin-top:18px}
+.s-sent h3{font-size:.85rem;color:var(--muted);font-weight:600;margin:0 0 6px;text-transform:uppercase;letter-spacing:.05em}
+.s-sent li{margin:2px 0;overflow-wrap:anywhere}
+
+/* ---------- Tavle ---------- */
+#host{height:100%;display:flex;flex-direction:column}
+.h-top{display:flex;align-items:stretch;gap:16px;padding:16px 22px 10px}
+.h-q{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
+.h-q .label{font-size:.85rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.h-q .text{font-size:clamp(1.4rem,2.6vw,2.6rem);font-weight:700;line-height:1.2;overflow-wrap:anywhere;white-space:pre-wrap}
+.h-join{display:flex;align-items:center;gap:14px;background:var(--panel);border-radius:var(--radius);padding:10px 14px;cursor:pointer;box-shadow:0 3px 14px rgba(0,0,0,.05)}
+.h-join .qr svg{width:92px;height:92px;display:block}
+.h-join .info{font-size:.9rem;color:var(--muted);line-height:1.35}
+.h-join .code{font-size:2.1rem;font-weight:800;letter-spacing:.12em;color:var(--ink)}
+.h-main{flex:1;min-height:0;position:relative;margin:0 22px;background:var(--panel);border-radius:var(--radius);box-shadow:0 3px 14px rgba(0,0,0,.05);overflow:hidden}
+.viz{position:absolute;inset:0;overflow:auto;padding:22px}
+.h-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 22px 16px}
+.h-bar .grp{display:flex;gap:6px;align-items:center}
+.h-bar .sep{width:1px;height:28px;background:var(--line);margin:0 6px}
+.h-bar .stat{margin-left:auto;color:var(--muted);font-size:.95rem;display:flex;gap:16px;align-items:center}
+.h-bar .stat b{color:var(--ink);font-size:1.15rem}
+.srv{font-weight:600;font-size:.9rem}
+.srv.ok{color:var(--ok)} .srv.bad{color:var(--warn)} .srv.wait{color:#b7791f}
+.empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted);text-align:center;padding:20px}
+.empty .n{font-size:5rem;font-weight:800;color:var(--ink);line-height:1}
+.empty .t{font-size:1.3rem;margin-top:8px}
+
+/* Kort */
+.cards{display:flex;flex-wrap:wrap;gap:14px;align-content:flex-start}
+.card{border-radius:12px;padding:.7em .9em;max-width:100%;line-height:1.3;overflow-wrap:anywhere;cursor:pointer;animation:pop .35s ease;box-shadow:0 2px 6px rgba(0,0,0,.06);position:relative}
+.card .x{position:absolute;top:2px;right:6px;font-size:.8em;opacity:0}
+.card:hover .x{opacity:.6}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+
+/* Liste */
+.list{columns:2 360px;column-gap:28px;font-size:1.3rem}
+.list li{break-inside:avoid;padding:6px 0;border-bottom:1px solid var(--line);cursor:pointer;overflow-wrap:anywhere}
+.list li .cnt{color:var(--muted);font-size:.85em;margin-left:.4em}
+
+/* Stolper */
+.bars{display:flex;flex-direction:column;gap:14px;max-width:1100px;margin:0 auto}
+.barrow{display:grid;grid-template-columns:minmax(120px,28%) 1fr 110px;gap:14px;align-items:center;cursor:pointer}
+.barrow .lab{font-size:1.25rem;font-weight:600;text-align:right;overflow-wrap:anywhere}
+.barrow .track{height:46px;background:#f0eee8;border-radius:10px;overflow:hidden}
+.barrow .fill{height:100%;border-radius:10px;transition:width .5s ease}
+.barrow .val{font-size:1.25rem;font-variant-numeric:tabular-nums}
+.barrow .val small{color:var(--muted);margin-left:6px}
+.barrow.correct .lab::before{content:"✓ ";color:var(--ok)}
+.barrow.correct .fill{background:var(--ok)!important}
+.hint{color:var(--muted);font-size:.85rem;text-align:center;margin-top:16px}
+
+/* Tall */
+.numwrap{display:flex;flex-direction:column;height:100%;gap:18px}
+.numwrap svg{flex:1;min-height:200px;width:100%}
+.stats{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.stats div{background:#f3f1ec;border-radius:12px;padding:10px 18px;text-align:center;min-width:120px}
+.stats span{display:block;font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.stats b{font-size:1.7rem;font-variant-numeric:tabular-nums}
+.invalid{color:var(--muted);font-size:.9rem;text-align:center}
+
+/* Ordsky */
+.cloud svg{width:100%;height:100%;display:block}
+.cloud{position:absolute;inset:0}
+.cloud text{cursor:pointer}
+
+/* Skuff for spørsmål */
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);background:var(--panel);box-shadow:-8px 0 30px rgba(0,0,0,.12);transform:translateX(105%);transition:transform .25s ease;z-index:20;display:flex;flex-direction:column}
+.drawer.open{transform:none}
+.drawer header{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line)}
+.drawer header h2{margin:0;font-size:1.2rem}
+.drawer .body{flex:1;overflow:auto;padding:14px 18px}
+.qitem{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px}
+.qitem.active{border-color:var(--accent);background:#eef4fa}
+.qitem .qt{flex:1;min-width:0}
+.qitem .qt b{display:block;overflow-wrap:anywhere}
+.qitem .qt small{color:var(--muted)}
+.qitem .acts{display:flex;flex-wrap:wrap;gap:6px}
+.qitem .acts button{font-size:.85rem;padding:.3em .6em}
+.form label{display:block;font-size:.85rem;color:var(--muted);margin:12px 0 4px}
+.form textarea,.form select,.form input[type=text]{width:100%;padding:.55em .7em;border:1px solid var(--line);border-radius:10px;background:#fff}
+.form .row{display:flex;gap:8px;align-items:center;margin-top:12px}
+.form .chk{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:.95rem}
+.types{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.types button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:.55em;text-align:left}
+.types button.on{border-color:var(--accent);background:#eef4fa;font-weight:600}
+.types button small{display:block;color:var(--muted);font-weight:400;font-size:.78rem}
+
+/* Overlegg for QR */
+.overlay{position:fixed;inset:0;background:rgba(246,244,239,.97);z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;cursor:pointer;text-align:center;padding:20px}
+.overlay .qr svg{width:min(56vh,80vw);height:min(56vh,80vw)}
+.overlay .code{font-size:clamp(3rem,9vw,7rem);font-weight:800;letter-spacing:.15em;line-height:1}
+.overlay .url{font-size:clamp(1rem,2.2vw,1.6rem);color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:.6em 1.1em;border-radius:10px;z-index:40;font-size:.95rem}
+.netwarn{margin:0 22px 8px;padding:8px 12px;border-radius:10px;background:#fbe7e5;color:#9b2c22;font-size:.9rem}
+
+body.big .h-q .text{font-size:clamp(1.8rem,3.4vw,3.4rem)}
+body.big .card,body.big .list,body.big .barrow .lab,body.big .barrow .val{font-size:1.5rem}
+</style>
+</head>
+<body>
+
+<!-- ================= STARTSIDE ================= -->
+<section id="landing" class="hidden">
+  <div class="landing-card">
+    <h1>Livesvar</h1>
+    <p>Skriv inn koden som står på tavla</p>
+    <form id="joinForm" autocomplete="off">
+      <input id="joinCode" class="code-input" maxlength="6" inputmode="text" placeholder="KODE" autocapitalize="characters" spellcheck="false">
+      <button class="big-btn" type="submit">Bli med</button>
+    </form>
+    <a class="teacher-link" href="?tavle">Er du lærer? Åpne tavla →</a>
+  </div>
+</section>
+
+<!-- ================= ELEV ================= -->
+<section id="student" class="hidden">
+  <div class="s-top">
+    <span><span id="sDot" class="dot"></span><span id="sStatus">Kobler til …</span></span>
+    <span id="sCode"></span>
+  </div>
+  <div id="sBody"></div>
+</section>
+
+<!-- ================= TAVLE ================= -->
+<section id="host" class="hidden">
+  <div class="h-top">
+    <div class="h-q">
+      <div class="label" id="hQLabel">Spørsmål</div>
+      <div class="text" id="hQText"></div>
+    </div>
+    <div class="h-join" id="hJoin" title="Klikk for å vise stor QR-kode">
+      <div class="qr" id="hQR"></div>
+      <div class="info">Gå til<br><span id="hShortUrl"></span><br>og skriv koden<div class="code" id="hCode">·····</div></div>
+    </div>
+  </div>
+  <div id="hNetWarn" class="netwarn hidden"></div>
+  <div class="h-main"><div class="viz" id="viz"></div></div>
+  <div class="h-bar">
+    <div class="grp" id="viewBtns"></div>
+    <div class="sep"></div>
+    <div class="grp">
+      <button class="btn" id="bReveal" title="Skjul svarene til alle har svart">👁 Skjul svar</button>
+      <button class="btn" id="bOpen" title="Steng/åpne for nye svar">🔓 Åpen for svar</button>
+      <button class="btn" id="bClear" title="Fjern alle svar på dette spørsmålet">Tøm</button>
+    </div>
+    <div class="sep"></div>
+    <div class="grp">
+      <button class="btn" id="bPrev" title="Forrige spørsmål">◀</button>
+      <button class="btn" id="bNext" title="Neste spørsmål">▶</button>
+      <button class="btn primary" id="bQuestions">☰ Spørsmål</button>
+      <button class="btn" id="bBig" title="Større tekst">A+</button>
+      <button class="btn" id="bFull" title="Fullskjerm">⛶</button>
+    </div>
+    <div class="stat">
+      <span id="hSrv" class="srv">● Kobler til …</span>
+      <span id="hHidden"></span>
+      <span><b id="hAnswers">0</b> svar</span>
+      <span><b id="hDevices">0</b> tilkoblet</span>
+    </div>
+  </div>
+
+  <aside class="drawer" id="drawer">
+    <header><h2>Spørsmål</h2><button class="btn" id="bCloseDrawer">✕</button></header>
+    <div class="body">
+      <div id="qList"></div>
+      <button class="btn primary" id="bNewQ" style="width:100%;justify-content:center">+ Nytt spørsmål</button>
+      <div class="form hidden" id="qForm">
+        <label>Spørsmål</label>
+        <textarea id="fText" rows="3" placeholder="Hva tenker du på når du hører ordet «funksjon»?"></textarea>
+        <label>Svartype</label>
+        <div class="types" id="fTypes">
+          <button type="button" data-t="tekst">Fritekst<small>setninger → kort/ordsky</small></button>
+          <button type="button" data-t="ord">Ett ord<small>korte svar → ordsky</small></button>
+          <button type="button" data-t="valg">Flervalg<small>alternativer → stolper</small></button>
+          <button type="button" data-t="tall">Tall<small>tallinje + statistikk</small></button>
+        </div>
+        <div id="fOptsWrap" class="hidden">
+          <label>Alternativer (ett per linje)</label>
+          <textarea id="fOpts" rows="4" placeholder="A&#10;B&#10;C"></textarea>
+        </div>
+        <div class="chk"><input type="checkbox" id="fMulti"><label for="fMulti" style="margin:0;color:var(--ink)" id="fMultiLab">Elevene kan sende flere svar</label></div>
+        <div class="row">
+          <button class="btn primary" id="bSaveQ">Lagre og vis</button>
+          <button class="btn" id="bSaveOnly">Lagre</button>
+          <button class="btn" id="bCancelQ">Avbryt</button>
+        </div>
+      </div>
+      <hr style="border:none;border-top:1px solid var(--line);margin:22px 0 14px">
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <button class="btn" id="bExport">⬇ Last ned svar (CSV)</button>
+        <button class="btn" id="bSaveSet">⬇ Lagre spørsmålssett</button>
+        <label class="btn" style="margin:0">⬆ Åpne spørsmålssett<input type="file" id="fImport" accept=".json" class="hidden"></label>
+        <button class="btn danger" id="bNewSession">Ny økt (ny kode)</button>
+      </div>
+      <p style="color:var(--muted);font-size:.85rem;line-height:1.45;margin-top:16px">
+        Svarene er anonyme og går direkte fra elevenes enheter til denne nettleseren. De lagres bare her på maskinen.
+        Klikk på et svar på tavla for å skjule det.
+      </p>
+    </div>
+  </aside>
+</section>
+
+<div id="overlay" class="overlay hidden">
+  <div class="qr" id="oQR"></div>
+  <div class="code" id="oCode"></div>
+  <div class="url" id="oUrl"></div>
+  <div style="color:var(--muted)">Klikk hvor som helst for å lukke</div>
+</div>
+
+<script>
+"use strict";
+/* ================================================================
+   Livesvar – elevsvar rett på tavla.
+   Tavla og elevene kobles direkte (WebRTC via PeerJS). Ingen server
+   som lagrer svar, ingen innlogging.
+   ================================================================ */
+
+const PREFIX = "livesvar-tavle-";
+const ALPH = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const TYPES = {tekst:"Fritekst", ord:"Ett ord", valg:"Flervalg", tall:"Tall"};
+const MAXLEN = {tekst:200, ord:40, valg:100, tall:30};
+const PALETTE = ["--c1","--c2","--c3","--c4","--c5","--c6","--c7","--c8"].map(v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim());
+const CARD_BG = ["#fff3c4","#dff0ff","#e3f6e8","#fde4ec","#ece6ff","#ffe8d6","#e0f4f1","#f3f0e6"];
+
+const params = new URLSearchParams(location.search);
+// Kun for testing/egen server: ?srv=vert:port
+/* Reserverute (TURN) for skolenett som blokkerer direkte koblinger.
+   Lim inn ICE-serverlisten fra f.eks. Metered Open Relay (gratis konto) mellom klammene. */
+const EKSTRA_ICE = [];
+function peerOptions(){
+  const o = {debug:0, config:{iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun.cloudflare.com:3478"}, ...EKSTRA_ICE]}};
+  const s = params.get("srv");
+  if (s){ const [h,p] = s.split(":"); Object.assign(o,{host:h, port:+(p||9000), path:"/", secure:false}); }
+  return o;
+}
+function baseUrl(){ return location.origin + location.pathname; }
+function srvSuffix(){ return params.get("srv") ? "&srv="+encodeURIComponent(params.get("srv")) : ""; }
+const $ = id => document.getElementById(id);
+function el(tag, attrs, ...kids){
+  const e = document.createElement(tag);
+  if (attrs) for (const k in attrs){
+    if (k==="class") e.className = attrs[k];
+    else if (k==="text") e.textContent = attrs[k];
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), attrs[k]);
+    else if (k==="style") e.style.cssText = attrs[k];
+    else e.setAttribute(k, attrs[k]);
+  }
+  for (const c of kids) if (c!=null) e.append(c);
+  return e;
+}
+function svgEl(tag, attrs){
+  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  return e;
+}
+function toast(msg){
+  const t = el("div",{class:"toast",text:msg}); document.body.append(t);
+  setTimeout(()=>t.remove(), 2200);
+}
+function uid(n=10){ let s=""; const a="abcdefghijklmnopqrstuvwxyz0123456789"; const r=crypto.getRandomValues(new Uint8Array(n)); for(const x of r) s+=a[x%a.length]; return s; }
+function newCode(){ let s=""; const r=crypto.getRandomValues(new Uint8Array(5)); for(const x of r) s+=ALPH[x%ALPH.length]; return s; }
+function fmt(x, d=2){
+  if (!isFinite(x)) return "–";
+  const r = Math.round(x*10**d)/10**d;
+  return r.toLocaleString("nb-NO",{maximumFractionDigits:d}).replace(/−/g,"−");
+}
+function parseNum(s){
+  s = String(s).trim().replace(/\s/g,"").replace(/−/g,"-").replace(",",".");
+  if (/^-?\d+(\.\d+)?$/.test(s)) return parseFloat(s);
+  if (/^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\/(\d+)$/);
+  if (m && +m[2]!==0) return +m[1]/+m[2];
+  return NaN;
+}
+function clean(s, max){ return String(s??"").replace(/[\u0000-\u001f\u007f]/g," ").replace(/\s+/g," ").trim().slice(0,max); }
+
+/* ---------------- Ruting ---------------- */
+if (params.has("tavle")) startHost();
+else if (params.get("r")) startStudent(params.get("r").toUpperCase());
+else {
+  $("landing").classList.remove("hidden");
+  $("joinForm").addEventListener("submit", e=>{
+    e.preventDefault();
+    const c = $("joinCode").value.trim().toUpperCase().replace(/[^A-Z0-9]/g,"");
+    if (c.length<4) { $("joinCode").focus(); return; }
+    location.search = "?r="+c+srvSuffix();
+  });
+  $("joinCode").focus();
+}
+if (typeof Peer === "undefined") {
+  document.body.prepend(el("div",{class:"netwarn",style:"margin:12px",text:"Klarte ikke å laste koblingsbiblioteket (PeerJS). Sjekk nettforbindelsen og last siden på nytt."}));
+}
+
+/* =================================================================
+   ELEV
+   ================================================================= */
+function startStudent(code){
+  $("student").classList.remove("hidden");
+  $("sCode").textContent = "Kode: "+code;
+  let dev = localStorage.getItem("livesvar-dev");
+  if (!dev){ dev = uid(12); localStorage.setItem("livesvar-dev", dev); }
+
+  let peer=null, conn=null, q=null, retry=0, retryTimer=null, openTimer=null;
+  const sent = {};      // qid -> [tekst]
+  let msg = null;       // {cls, text}
+  let choiceSel = new Set();
+
+  function setStatus(state, text){
+    $("sDot").className = "dot "+(state==="ok"?"ok":state==="bad"?"bad":"");
+    $("sStatus").textContent = text;
+  }
+
+  function connect(){
+    clearTimeout(retryTimer);
+    if (typeof Peer==="undefined") return;
+    setStatus("", "Kobler til koblingsserveren …");
+    if (!peer || peer.destroyed){
+      peer = new Peer(peerOptions());
+      peer.on("open", openConn);
+      peer.on("error", err=>{
+        clearTimeout(openTimer);
+        if (err.type==="peer-unavailable"){
+          setStatus("bad","Fant ikke tavla");
+          renderWait("Fant ingen tavle med kode "+code+". Sjekk at koden er riktig og at tavla er åpen. Prøver igjen …");
+        } else if (["network","server-error","socket-error","socket-closed"].includes(err.type)){
+          setStatus("bad","Ingen kontakt med koblingsserveren");
+          if (!q) renderWait("Får ikke kontakt med koblingsserveren (0.peerjs.com). Sjekk at du er på nett. Prøver igjen …");
+        } else {
+          setStatus("bad","Tilkoblingsfeil ("+err.type+")");
+        }
+        scheduleRetry();
+      });
+      peer.on("disconnected", ()=>{ if(!peer.destroyed) try{peer.reconnect();}catch(e){} });
+    } else if (peer.open) openConn();
+  }
+  function openConn(){
+    if (conn && conn.open) return;
+    setStatus("","Fant koblingsserveren – kobler til tavla …");
+    conn = peer.connect(PREFIX+code, {reliable:true, serialization:"json"});
+    const thisConn = conn;
+    clearTimeout(openTimer);
+    openTimer = setTimeout(()=>{
+      if (conn===thisConn && !thisConn.open){
+        setStatus("bad","Nettverket blokkerer koblingen");
+        if (!q) renderWait("Tavla ble funnet, men nettverket slipper ikke gjennom den direkte koblingen. Prøv mobildata i stedet for wifi (eller omvendt). Prøver igjen …");
+        try{ thisConn.close(); }catch(e){}
+        scheduleRetry();
+      }
+    }, 12000);
+    conn.on("open", ()=>{
+      clearTimeout(openTimer);
+      retry=0; setStatus("ok","Tilkoblet");
+      thisConn.send({t:"hello", dev});
+    });
+    conn.on("data", d=>onData(d));
+    conn.on("close", ()=>{ if (conn===thisConn){ setStatus("bad","Mistet forbindelsen"); scheduleRetry(); }});
+    conn.on("error", ()=>{ if (conn===thisConn) scheduleRetry(); });
+  }
+  function scheduleRetry(){
+    clearTimeout(retryTimer);
+    retry++;
+    const wait = Math.min(1000*2**Math.min(retry,4), 15000);
+    retryTimer = setTimeout(()=>{
+      if (retry>3 && peer){ try{peer.destroy();}catch(e){} peer=null; }
+      conn=null; connect();
+    }, wait);
+  }
+
+  function onData(d){
+    if (!d || typeof d!=="object") return;
+    if (d.t==="state"){
+      const changed = !q || !d.q || q.id!==d.q.id;
+      q = d.q;
+      if (changed){ msg=null; choiceSel=new Set(); }
+      render();
+    } else if (d.t==="ack"){
+      msg = {cls:"ok", text: q && q.multi ? "Svaret er sendt ✓ Du kan sende flere." : "Svaret er sendt ✓ Du kan endre det ved å sende på nytt."};
+      render(true);
+    } else if (d.t==="err"){
+      msg = {cls:"err", text:String(d.msg||"Svaret ble ikke tatt imot.")};
+      render(true);
+    }
+  }
+
+  function renderWait(text){
+    $("sBody").replaceChildren(el("div",{class:"s-wait",text}));
+  }
+
+  function send(val){
+    if (!conn || !conn.open){ msg={cls:"err",text:"Ikke tilkoblet – prøver igjen …"}; render(true); return false; }
+    conn.send({t:"ans", dev, qid:q.id, val});
+    (sent[q.id] ||= []);
+    if (q.multi) sent[q.id].push(Array.isArray(val)?val.join(", "):String(val));
+    else sent[q.id] = [Array.isArray(val)?val.join(", "):String(val)];
+    msg = {cls:"info", text:"Sender …"};
+    return true;
+  }
+
+  function render(onlyMsg){
+    if (onlyMsg){
+      const box = $("sMsg");
+      if (box){ box.className = "s-msg "+(msg?msg.cls:""); box.textContent = msg?msg.text:""; box.classList.toggle("hidden",!msg); renderSent(); return; }
+    }
+    if (!q){ renderWait("Venter på at læreren skal vise et spørsmål …"); return; }
+    const kids = [el("div",{class:"s-question",text:q.text||""})];
+    const area = el("div",{class:"s-area"});
+    if (!q.open){
+      area.append(el("div",{class:"s-wait",text:"Læreren har stengt for svar på dette spørsmålet."}));
+    } else if (q.type==="valg"){
+      (q.options||[]).forEach((o,i)=>{
+        const b = el("button",{class:"choice"+(choiceSel.has(i)?" sel":""),type:"button",text:o});
+        b.addEventListener("click", ()=>{
+          if (q.multi){ choiceSel.has(i)?choiceSel.delete(i):choiceSel.add(i); b.classList.toggle("sel"); }
+          else { choiceSel=new Set([i]); if(send(i)) render(); }
+        });
+        area.append(b);
+      });
+      if (q.multi){
+        area.append(el("button",{class:"big-btn",type:"button",text:"Send valgene",onclick:()=>{
+          if(!choiceSel.size){ msg={cls:"err",text:"Velg minst ett alternativ."}; render(true); return; }
+          if(send([...choiceSel].sort((a,b)=>a-b))) render(true);
+        }}));
+      }
+    } else {
+      const isText = q.type==="tekst";
+      const max = MAXLEN[q.type];
+      const inp = isText ? el("textarea",{rows:"3",maxlength:String(max),placeholder:"Skriv svaret ditt …"})
+                         : el("input",{type:"text",maxlength:String(max),placeholder: q.type==="tall"?"Skriv et tall, f.eks. 3,5":"Ett ord eller et kort uttrykk", inputmode: q.type==="tall"?"decimal":"text", autocomplete:"off"});
+      const cnt = el("div",{class:"s-count",text:"0 / "+max});
+      inp.addEventListener("input",()=>cnt.textContent=inp.value.length+" / "+max);
+      const go = ()=>{
+        const v = clean(inp.value, max);
+        if (!v){ inp.focus(); return; }
+        if (q.type==="tall" && isNaN(parseNum(v))){ msg={cls:"err",text:"Det ser ikke ut som et tall. Bruk f.eks. 12, 3,5 eller 3/4."}; render(true); return; }
+        if (send(v)){ inp.value=""; cnt.textContent="0 / "+max; render(true); inp.focus(); }
+      };
+      inp.addEventListener("keydown", e=>{ if (e.key==="Enter" && (!isText || !e.shiftKey)){ e.preventDefault(); go(); }});
+      area.append(inp, cnt, el("button",{class:"big-btn",type:"button",text:"Send",onclick:go}));
+    }
+    area.append(el("div",{id:"sMsg",class:"s-msg "+(msg?msg.cls:"")+(msg?"":" hidden"),text:msg?msg.text:""}));
+    kids.push(area, el("div",{id:"sSent",class:"s-sent"}));
+    $("sBody").replaceChildren(...kids);
+    renderSent();
+  }
+  function renderSent(){
+    const box = $("sSent"); if (!box || !q) return;
+    const list = sent[q.id]||[];
+    if (!list.length){ box.replaceChildren(); return; }
+    const toText = v => q.type==="valg" ? String(v).split(", ").map(i=>q.options[+i]??i).join(", ") : v;
+    box.replaceChildren(el("h3",{text: q.multi?"Du har sendt":"Ditt svar"}), el("ul",null,...list.map(v=>el("li",{text:toText(v)}))));
+  }
+
+  renderWait("Kobler til tavla …");
+  connect();
+  document.addEventListener("visibilitychange", ()=>{ if (!document.hidden && (!conn||!conn.open)){ retry=0; connect(); }});
+}
+
+/* =================================================================
+   TAVLE
+   ================================================================= */
+function startHost(){
+  $("host").classList.remove("hidden");
+  document.title = "Livesvar – tavle";
+  const KEY = "livesvar-host-v1";
+  let S;
+  try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e){}
+  if (!S || !S.code){
+    S = {code:newCode(), questions:[], current:null, answers:{}, big:false};
+    S.questions.push(mkQ("Hva tenker du på når du hører ordet «funksjon»?","ord",[],true));
+    S.questions.push(mkQ("Hvor sikker føler du deg på temaet i dag?","valg",["Helt trygg","Ganske trygg","Litt usikker","Veldig usikker"],false));
+    S.questions.push(mkQ("Gjett: Hvor mange prosent av jordas overflate er dekket av vann?","tall",[],false));
+    S.current = S.questions[0].id;
+  }
+  function mkQ(text,type,options,multi){ return {id:uid(8), text, type, options, multi, open:true, hideAns:false, view:null, correct:[]}; }
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+  const curQ = ()=> S.questions.find(q=>q.id===S.current) || null;
+  const ansOf = id => (S.answers[id] ||= []);
+  if (S.big) document.body.classList.add("big");
+
+  /* ---------- Tilkobling ---------- */
+  const conns = new Map();   // peerId -> {conn, dev}
+  let peer=null, idRetry=0, blocked=0;
+  function serverState(st){
+    const d=$("hSrv"); if(!d) return;
+    d.className = "srv "+st;
+    d.textContent = st==="ok" ? "● Klar" : st==="bad" ? "● Ikke klar" : "● Kobler til …";
+    d.title = st==="ok" ? "Tavla er registrert med koden – elever kan koble til" : "Tavla er ikke registrert ennå – elever kan ikke koble til";
+  }
+  const lastAt = {};         // dev -> ms
+
+  function startPeer(){
+    if (typeof Peer==="undefined") return;
+    peer = new Peer(PREFIX+S.code, peerOptions());
+    serverState("wait");
+    peer.on("open", ()=>{ idRetry=0; netWarn(null); serverState("ok"); });
+    peer.on("connection", c=>{
+      // Signalet kom fram via serveren. Åpner ikke koblingen, blokkerer nettverket den direkte forbindelsen.
+      const t = setTimeout(()=>{ if (!c.open){ blocked++; netWarn(`${blocked} forsøk på å koble til tavla ble blokkert av nettverket. Elevene finner tavla, men den direkte koblingen slipper ikke gjennom. Prøv at elevene bruker mobildata, eller sett opp reserverute (TURN).`); } }, 13000);
+      c.on("open", ()=>{ clearTimeout(t); conns.set(c.peer,{conn:c,dev:null}); updateStats(); sendState(c); });
+      c.on("data", d=>onData(c,d));
+      c.on("close", ()=>{ conns.delete(c.peer); updateStats(); });
+      c.on("error", ()=>{ conns.delete(c.peer); updateStats(); });
+    });
+    peer.on("disconnected", ()=>{ serverState("bad"); netWarn("Mistet kontakt med koblingsserveren – prøver igjen …"); setTimeout(()=>{ if(peer && !peer.destroyed) try{peer.reconnect();}catch(e){} }, 1500); });
+    peer.on("error", err=>{
+      serverState("bad");
+      if (err.type==="unavailable-id"){
+        // Typisk rett etter at siden er lastet på nytt: den gamle koblingen henger igjen noen sekunder.
+        idRetry++;
+        netWarn(idRetry<6 ? "Gjenoppretter koden "+S.code+" …" : "Koden "+S.code+" er i bruk et annet sted. Lukk andre faner med tavla, eller start en ny økt.");
+        try{peer.destroy();}catch(e){}
+        if (idRetry<12) setTimeout(startPeer, 2500);
+      } else if (err.type==="network" || err.type==="server-error" || err.type==="socket-error" || err.type==="socket-closed"){
+        netWarn("Får ikke kontakt med koblingsserveren. Sjekk nettet – prøver igjen …");
+        setTimeout(()=>{ if(peer && !peer.destroyed) try{peer.reconnect();}catch(e){ startPeer(); } }, 3000);
+      } else if (err.type==="browser-incompatible"){
+        netWarn("Denne nettleseren støtter ikke direkte koblinger (WebRTC). Bruk Chrome, Edge, Firefox eller Safari.");
+      }
+    });
+  }
+  function netWarn(t){ $("hNetWarn").textContent=t||""; $("hNetWarn").classList.toggle("hidden",!t); }
+
+  function stateMsg(){
+    const q = curQ();
+    return {t:"state", q: q ? {id:q.id, text:q.text, type:q.type, options:q.options, multi:q.multi, open:q.open} : null};
+  }
+  function sendState(c){ try{ c.send(stateMsg()); }catch(e){} }
+  function broadcast(){ const m = stateMsg(); for (const {conn} of conns.values()) try{ conn.send(m); }catch(e){} }
+
+  function onData(c, d){
+    if (!d || typeof d!=="object") return;
+    const info = conns.get(c.peer);
+    if (d.t==="hello"){ if (info) info.dev = clean(d.dev,40); updateStats(); return; }
+    if (d.t!=="ans") return;
+    const dev = clean(d.dev,40) || c.peer;
+    const q = S.questions.find(x=>x.id===d.qid);
+    if (!q){ c.send({t:"err",msg:"Spørsmålet er ikke aktivt lenger."}); return; }
+    if (!q.open){ c.send({t:"err",msg:"Det er stengt for svar."}); return; }
+    const now = Date.now();
+    if (lastAt[dev] && now-lastAt[dev] < 800){ c.send({t:"err",msg:"Vent litt før du sender igjen."}); return; }
+    let val;
+    if (q.type==="valg"){
+      const arr = (Array.isArray(d.val)?d.val:[d.val]).map(Number).filter(i=>Number.isInteger(i)&&i>=0&&i<q.options.length);
+      if (!arr.length) return;
+      val = q.multi ? [...new Set(arr)] : [arr[0]];
+    } else {
+      val = clean(d.val, MAXLEN[q.type]);
+      if (!val) return;
+      if (q.type==="tall" && isNaN(parseNum(val))){ c.send({t:"err",msg:"Det ser ikke ut som et tall."}); return; }
+    }
+    const list = ansOf(q.id);
+    // Flervalg med flere avkrysninger telles som ett svar per elev (siste innsending gjelder).
+    const oneAnswer = !q.multi || q.type==="valg";
+    if (oneAnswer){
+      const i = list.findIndex(a=>a.dev===dev);
+      if (i>=0) list.splice(i,1);
+    } else if (list.filter(a=>a.dev===dev).length >= 25){
+      c.send({t:"err",msg:"Du har sendt mange svar nå – det holder 🙂"}); return;
+    }
+    lastAt[dev] = now;
+    list.push({id:uid(8), dev, val, ts:now, hidden:false});
+    save(); c.send({t:"ack"});
+    if (q.id===S.current) scheduleRender();
+  }
+
+  /* ---------- Tegning ---------- */
+  let renderTimer=null;
+  function scheduleRender(){ if (renderTimer) return; renderTimer = setTimeout(()=>{ renderTimer=null; renderViz(); }, 120); }
+
+  const VIEWS = {
+    tekst:[["kort","🗒 Kort"],["sky","☁ Ordsky"],["liste","☰ Liste"]],
+    ord:[["sky","☁ Ordsky"],["kort","🗒 Kort"],["stolper","📊 Stolper"]],
+    valg:[["stolper","📊 Stolper"],["kake","🥧 Sektor"]],
+    tall:[["tallinje","📈 Tallinje"],["kort","🗒 Kort"]]
+  };
+  function curView(q){ const v = VIEWS[q.type].map(x=>x[0]); return v.includes(q.view)?q.view:v[0]; }
+
+  function renderAll(){
+    const q = curQ();
+    $("hQText").textContent = q ? q.text : "Ingen spørsmål ennå – trykk «Spørsmål» for å lage et.";
+    const idx = q ? S.questions.indexOf(q) : -1;
+    $("hQLabel").textContent = q ? `Spørsmål ${idx+1} av ${S.questions.length} · ${TYPES[q.type]}${q.multi && q.type!=="valg"?" · flere svar per elev":""}` : "";
+    $("bPrev").disabled = idx<=0; $("bNext").disabled = idx<0 || idx>=S.questions.length-1;
+    // visningsknapper
+    const vb = $("viewBtns"); vb.replaceChildren();
+    if (q) for (const [k,lab] of VIEWS[q.type]){
+      vb.append(el("button",{class:"btn"+(curView(q)===k?" on":""),text:lab,onclick:()=>{ q.view=k; save(); renderAll(); }}));
+    }
+    $("bReveal").textContent = q && q.hideAns ? "👁 Vis svar" : "🙈 Skjul svar";
+    $("bReveal").classList.toggle("on", !!(q&&q.hideAns));
+    $("bOpen").textContent = q && !q.open ? "🔒 Stengt" : "🔓 Åpen for svar";
+    $("bOpen").classList.toggle("on", !!(q&&!q.open));
+    $("bBig").classList.toggle("on", !!S.big);
+    renderQList();
+    renderViz();
+  }
+
+  function updateStats(){
+    const q = curQ();
+    const list = q ? ansOf(q.id) : [];
+    $("hAnswers").textContent = list.filter(a=>!a.hidden).length;
+    const devs = new Set(); for (const v of conns.values()) devs.add(v.dev||v.conn.peer);
+    $("hDevices").textContent = devs.size;
+    const h = list.filter(a=>a.hidden).length;
+    const hh = $("hHidden"); hh.replaceChildren();
+    if ($("drawer").classList.contains("open") && !editing) renderQList();
+    if (h) hh.append(el("button",{class:"btn",text:`${h} skjult – vis igjen`,onclick:()=>{ list.forEach(a=>a.hidden=false); save(); renderViz(); }}));
+  }
+
+  function renderViz(){
+    updateStats();
+    const viz = $("viz"); const q = curQ();
+    viz.replaceChildren();
+    if (!q) return;
+    const list = ansOf(q.id).filter(a=>!a.hidden);
+    if (!list.length || q.hideAns){
+      viz.append(el("div",{class:"empty"},
+        el("div",{class:"n",text:String(list.length)}),
+        el("div",{class:"t",text: list.length ? (q.hideAns?"svar mottatt – trykk «Vis svar» når alle er klare":"") : (q.open?"Venter på svar …":"Stengt for svar")})));
+      return;
+    }
+    const v = curView(q);
+    if (v==="kort") drawCards(viz, q, list);
+    else if (v==="liste") drawList(viz, q, list);
+    else if (v==="sky") drawCloud(viz, q, list);
+    else if (v==="stolper") drawBars(viz, q, list);
+    else if (v==="kake") drawPie(viz, q, list);
+    else if (v==="tallinje") drawNumbers(viz, q, list);
+  }
+  window.addEventListener("resize", ()=>scheduleRender());
+
+  function hideAns(a){ a.hidden=true; save(); renderViz(); }
+  function hideWhere(q, pred){ ansOf(q.id).forEach(a=>{ if(!a.hidden && pred(a)) a.hidden=true; }); save(); renderViz(); }
+
+  // --- Kort
+  function drawCards(viz, q, list){
+    const n = list.length;
+    const fs = n<=6?2.0: n<=12?1.6: n<=25?1.3: n<=50?1.1: .95;
+    const wrap = el("div",{class:"cards",style:`font-size:${fs}rem`});
+    list.forEach((a,i)=>{
+      const c = el("div",{class:"card",style:`background:${CARD_BG[i%CARD_BG.length]}`,title:"Klikk for å skjule"},
+        String(a.val), el("span",{class:"x",text:"✕"}));
+      c.addEventListener("click", ()=>hideAns(a));
+      wrap.append(c);
+    });
+    viz.append(wrap);
+  }
+
+  // --- Telling (ord og fritekst)
+  const STOP = new Set(("og i jeg det at en et ei den til er som på de med han av ikke der så var meg seg men har om vi min mitt mine ha hadde hun nå over da ved fra du ut sin sitt sine dem oss opp man kan hans hvor eller hva skal selv sjøl her alle vil bli ble blitt kunne inn når være vært kom noen noe ville dere deres kun ja etter ned skulle denne dette disse for deg si mot å hvorfor uten hvordan ingen din ditt dine blir samme hvilken hvilke sånn mellom vår hver hvem hvis én ett både bare enn fordi før mange også slik siden henne hennes ham litt mye få jo vel nok the a an of to is it").split(" "));
+  function normPhrase(s){ return String(s).toLowerCase().replace(/^[\s.,!?;:"'«»()\-–]+|[\s.,!?;:"'«»()\-–]+$/g,"").replace(/\s+/g," "); }
+  function counts(q, list, splitWords){
+    const m = new Map();
+    const add = (key, disp, a)=>{ if(!key) return; const o = m.get(key) || {key, disp, n:0, ans:[]}; o.n++; o.ans.push(a); m.set(key,o); };
+    for (const a of list){
+      if (splitWords){
+        const seen = new Set();
+        for (const w of String(a.val).toLowerCase().split(/[^\p{L}\p{N}\-]+/u)){
+          const k = w.replace(/^-+|-+$/g,"");
+          if (!k || STOP.has(k) || seen.has(k) || (k.length<2 && !/\d/.test(k))) continue;
+          seen.add(k); add(k, k, a);
+        }
+      } else { const k = normPhrase(a.val); add(k, k, a); }
+    }
+    return [...m.values()].sort((a,b)=>b.n-a.n || a.disp.localeCompare(b.disp,"nb"));
+  }
+
+  // --- Liste
+  function drawList(viz, q, list){
+    const ul = el("ul",{class:"list"});
+    list.forEach(a=>{ const li = el("li",{title:"Klikk for å skjule",text:String(a.val)}); li.addEventListener("click",()=>hideAns(a)); ul.append(li); });
+    viz.append(ul);
+  }
+
+  // --- Ordsky
+  let measureCtx = null;
+  function drawCloud(viz, q, list){
+    const items = counts(q, list, q.type==="tekst").slice(0,80);
+    const box = el("div",{class:"cloud"}); viz.append(box);
+    const W = Math.max(300, box.clientWidth), H = Math.max(200, box.clientHeight);
+    if (!items.length){ box.append(el("div",{class:"empty",text:"Ingen ord å vise (bare småord ble sendt)."})); return; }
+    measureCtx ||= document.createElement("canvas").getContext("2d");
+    const fam = getComputedStyle(document.body).fontFamily;
+    const maxN = items[0].n, minN = items[items.length-1].n;
+    let scale = Math.min(W,H)/ (items.length<4 ? 4.5 : 6.5);
+    let placed;
+    for (let attempt=0; attempt<8; attempt++){
+      placed = layout(items, W, H, scale, fam, maxN, minN);
+      if (placed.length===items.length) break;
+      scale *= .85;
+    }
+    const svg = svgEl("svg",{viewBox:`0 0 ${W} ${H}`});
+    placed.forEach((p,i)=>{
+      const t = svgEl("text",{x:p.x, y:p.y, "font-size":p.fs, "font-weight":p.fw, "font-family":fam, fill:PALETTE[i%PALETTE.length], "text-anchor":"middle", "dominant-baseline":"central"});
+      t.textContent = p.it.disp;
+      const tt = svgEl("title",{}); tt.textContent = `${p.it.disp}: ${p.it.n} – klikk for å skjule`; t.append(tt);
+      t.style.animation = "pop .4s ease";
+      t.addEventListener("click", ()=>{
+        if (q.type==="tekst"){ // skjul ordet ved å skjule svarene som inneholder det
+          hideWhere(q, a=>p.it.ans.includes(a));
+        } else hideWhere(q, a=>normPhrase(a.val)===p.it.key);
+      });
+      svg.append(t);
+    });
+    box.append(svg);
+  }
+  function layout(items, W, H, scale, fam, maxN, minN){
+    const rects = [], out = [];
+    const minFs = Math.max(13, scale*0.28);
+    for (const it of items){
+      const r = maxN===minN ? 1 : Math.sqrt((it.n-minN)/(maxN-minN));
+      const fs = Math.round(minFs + (scale-minFs)*r);
+      const fw = r>.5?800:r>.2?700:600;
+      measureCtx.font = `${fw} ${fs}px ${fam}`;
+      const w = measureCtx.measureText(it.disp).width + fs*0.35, h = fs*1.12;
+      if (w > W-8) continue;
+      let ok=false, x=0, y=0;
+      for (let k=0; k<3000; k++){
+        const a = k*0.18, rad = 2.2*a;
+        x = W/2 + rad*Math.cos(a)*(W/H) ; y = H/2 + rad*Math.sin(a);
+        const R = {l:x-w/2, r:x+w/2, t:y-h/2, b:y+h/2};
+        if (R.l<4||R.r>W-4||R.t<4||R.b>H-4){ if (rad > Math.max(W,H)) break; continue; }
+        if (!rects.some(o=>!(R.r<o.l||R.l>o.r||R.b<o.t||R.t>o.b))){ rects.push(R); ok=true; break; }
+      }
+      if (ok) out.push({it,x,y,fs,fw});
+    }
+    return out;
+  }
+
+  // --- Stolper
+  function drawBars(viz, q, list){
+    let rows;
+    if (q.type==="valg"){
+      rows = q.options.map((o,i)=>({key:i, disp:o, n:list.filter(a=>a.val.includes(i)).length}));
+    } else {
+      rows = counts(q, list, false).slice(0,15).map(c=>({key:c.key, disp:c.disp, n:c.n}));
+    }
+    const total = q.type==="valg" ? list.length : list.length;
+    const max = Math.max(1, ...rows.map(r=>r.n));
+    const wrap = el("div",{class:"bars"});
+    rows.forEach((r,i)=>{
+      const isC = q.type==="valg" && (q.correct||[]).includes(r.key);
+      const row = el("div",{class:"barrow"+(isC?" correct":""), title: q.type==="valg"?"Klikk for å markere som riktig svar":"Klikk for å skjule"},
+        el("div",{class:"lab",text:r.disp}),
+        el("div",{class:"track"}, el("div",{class:"fill",style:`width:${r.n/max*100}%;background:${PALETTE[i%PALETTE.length]}`})),
+        el("div",{class:"val"}, String(r.n), el("small",{text: total? Math.round(r.n/total*100)+" %":""})));
+      row.addEventListener("click", ()=>{
+        if (q.type==="valg"){ q.correct ||= []; const j=q.correct.indexOf(r.key); j>=0?q.correct.splice(j,1):q.correct.push(r.key); save(); renderViz(); }
+        else hideWhere(q, a=>normPhrase(a.val)===r.key);
+      });
+      wrap.append(row);
+    });
+    viz.append(wrap);
+    if (q.type==="valg") viz.append(el("div",{class:"hint",text: (q.multi?"Elevene kunne krysse av flere – prosent er andel av elevene. ":"")+"Klikk på et alternativ for å markere riktig svar."}));
+  }
+
+  // --- Sektordiagram
+  function drawPie(viz, q, list){
+    const rows = q.options.map((o,i)=>({i, disp:o, n:list.filter(a=>a.val.includes(i)).length}));
+    const tot = rows.reduce((s,r)=>s+r.n,0) || 1;
+    const W = Math.max(300, viz.clientWidth-44), H = Math.max(240, viz.clientHeight-44);
+    const R = Math.min(H/2-10, W/4);
+    const svg = svgEl("svg",{viewBox:`0 0 ${W} ${H}`, style:"width:100%;height:100%"});
+    const cx = Math.min(W/2 - R*0.3, R+30), cy = H/2;
+    let ang = -Math.PI/2;
+    rows.forEach(r=>{
+      if (!r.n) return;
+      const a2 = ang + r.n/tot*2*Math.PI;
+      const col = (q.correct||[]).includes(r.i) ? "#2e8b57" : PALETTE[r.i%PALETTE.length];
+      if (r.n===tot) svg.append(svgEl("circle",{cx,cy,r:R,fill:col}));
+      else {
+        const large = a2-ang>Math.PI?1:0;
+        const d = `M${cx},${cy} L${cx+R*Math.cos(ang)},${cy+R*Math.sin(ang)} A${R},${R} 0 ${large} 1 ${cx+R*Math.cos(a2)},${cy+R*Math.sin(a2)} Z`;
+        svg.append(svgEl("path",{d,fill:col,stroke:"#fff","stroke-width":3}));
+      }
+      const mid=(ang+a2)/2, p = r.n/tot;
+      if (p>=0.06){ const t = svgEl("text",{x:cx+R*0.62*Math.cos(mid), y:cy+R*0.62*Math.sin(mid), fill:"#fff","font-size":Math.max(16,R*0.13),"font-weight":700,"text-anchor":"middle","dominant-baseline":"central"}); t.textContent = Math.round(p*100)+" %"; svg.append(t); }
+      ang = a2;
+    });
+    // forklaring
+    const lx = cx + R + 50; let ly = cy - rows.length*22;
+    const fs = Math.max(16, Math.min(26, R*0.12));
+    rows.forEach(r=>{
+      const col = (q.correct||[]).includes(r.i) ? "#2e8b57" : PALETTE[r.i%PALETTE.length];
+      svg.append(svgEl("rect",{x:lx, y:ly-fs*0.45, width:fs*0.9, height:fs*0.9, rx:4, fill:col}));
+      const t = svgEl("text",{x:lx+fs*1.4, y:ly, "font-size":fs, "dominant-baseline":"central", fill:"#1d2433"});
+      t.textContent = `${(q.correct||[]).includes(r.i)?"✓ ":""}${r.disp} (${r.n})`;
+      svg.append(t); ly += fs*1.8;
+    });
+    viz.append(svg);
+  }
+
+  // --- Tallinje + statistikk
+  function niceStep(span, target){
+    const raw = span/target, p = 10**Math.floor(Math.log10(raw)), f = raw/p;
+    return (f<1.5?1:f<3?2:f<7?5:10)*p;
+  }
+  function drawNumbers(viz, q, list){
+    const valid = [], bad = [];
+    for (const a of list){ const x = parseNum(a.val); (isNaN(x)?bad:valid).push({a,x}); }
+    const wrap = el("div",{class:"numwrap"}); viz.append(wrap);
+    if (!valid.length){ wrap.append(el("div",{class:"invalid",text:"Ingen gyldige tall ennå."})); return; }
+    const xs = valid.map(v=>v.x).sort((a,b)=>a-b), n = xs.length;
+    const mean = xs.reduce((s,x)=>s+x,0)/n;
+    const median = n%2 ? xs[(n-1)/2] : (xs[n/2-1]+xs[n/2])/2;
+    const fr = new Map(); xs.forEach(x=>fr.set(x,(fr.get(x)||0)+1));
+    const top = Math.max(...fr.values());
+    const modes = top>1 ? [...fr].filter(([,c])=>c===top).map(([x])=>x) : [];
+    const min = xs[0], max = xs[n-1];
+
+    const W = Math.max(400, viz.clientWidth-44), H = Math.max(220, viz.clientHeight-44-130);
+    let lo = min, hi = max; if (lo===hi){ lo-=1; hi+=1; }
+    const step = niceStep(hi-lo, 10);
+    lo = Math.floor(lo/step)*step; hi = Math.ceil(hi/step)*step;
+    const padL=40, padR=40, axisY=H-50;
+    const X = x => padL + (x-lo)/(hi-lo)*(W-padL-padR);
+    // samle like/nesten like verdier i stabler
+    // verdier som ville havnet oppå hverandre (nærmere enn ca. 24 px) stables i samme søyle
+    const binW = (hi-lo)/Math.max(10, Math.floor((W-padL-padR)/24));
+    const stacks = new Map();
+    for (const v of valid){
+      const idx = Math.round((v.x-lo)/binW);
+      (stacks.get(idx)||stacks.set(idx,[]).get(idx)).push(v);
+    }
+    for (const [idx, arr] of [...stacks]){ stacks.delete(idx); const m = arr.reduce((s,v)=>s+v.x,0)/arr.length; stacks.set(m, arr.sort((a,b)=>a.x-b.x)); }
+    const maxStack = Math.max(...[...stacks.values()].map(s=>s.length));
+    const r = Math.max(4, Math.min(11, (axisY-30)/(maxStack*2.2)));
+    const svg = svgEl("svg",{viewBox:`0 0 ${W} ${H}`, preserveAspectRatio:"xMidYMid meet"});
+    svg.append(svgEl("line",{x1:padL-10,x2:W-padR+10,y1:axisY,y2:axisY,stroke:"#1d2433","stroke-width":2}));
+    const decs = Math.max(0, -Math.floor(Math.log10(step)));
+    for (let t=lo; t<=hi+step/2; t+=step){
+      const x = X(t);
+      svg.append(svgEl("line",{x1:x,x2:x,y1:axisY-6,y2:axisY+6,stroke:"#1d2433","stroke-width":1.5}));
+      const lab = svgEl("text",{x, y:axisY+26, "text-anchor":"middle","font-size":16, fill:"#1d2433"}); lab.textContent = fmt(t, decs); svg.append(lab);
+    }
+    const mark = (x, col, txt, row)=>{
+      svg.append(svgEl("line",{x1:X(x),x2:X(x),y1:14+row*18,y2:axisY,stroke:col,"stroke-width":2.5,"stroke-dasharray":"6 5"}));
+      const t = svgEl("text",{x:X(x), y:10+row*18, "text-anchor":"middle","font-size":14,"font-weight":700, fill:col}); t.textContent = txt; svg.append(t);
+    };
+    for (const [key, arr] of stacks){
+      arr.forEach((v,i)=>{
+        const c = svgEl("circle",{cx:X(key), cy:axisY - r - 3 - i*r*2.15, r, fill:PALETTE[0], "fill-opacity":.85, stroke:"#fff","stroke-width":1.5, style:"cursor:pointer"});
+        const tt = svgEl("title",{}); tt.textContent = `${v.a.val} – klikk for å skjule`; c.append(tt);
+        c.addEventListener("click", ()=>hideAns(v.a));
+        svg.append(c);
+      });
+    }
+    mark(mean, PALETTE[1], "gj.snitt", 0);
+    mark(median, PALETTE[2], "median", 1);
+    wrap.append(svg);
+    const st = el("div",{class:"stats"});
+    const box = (l,v)=>el("div",null, el("span",{text:l}), el("b",{text:v}));
+    st.append(box("Antall", String(n)), box("Gjennomsnitt", fmt(mean)), box("Median", fmt(median)),
+      box("Typetall", modes.length ? (modes.length>3 ? "flere" : modes.map(m=>fmt(m)).join("; ")) : "–"),
+      box("Minste", fmt(min)), box("Største", fmt(max)), box("Variasjonsbredde", fmt(max-min)));
+    wrap.append(st);
+    if (bad.length) wrap.append(el("div",{class:"invalid",text:`${bad.length} svar var ikke tall og er utelatt.`}));
+  }
+
+  /* ---------- Spørsmålsliste ---------- */
+  let editing = null; // id eller "new"
+  let fType = "tekst";
+  function renderQList(){
+    const box = $("qList"); box.replaceChildren();
+    S.questions.forEach((q,i)=>{
+      const n = ansOf(q.id).length;
+      const item = el("div",{class:"qitem"+(q.id===S.current?" active":"")},
+        el("div",{class:"qt"}, el("b",{text:`${i+1}. ${q.text||"(uten tekst)"}`}), el("small",{text:`${TYPES[q.type]}${q.type==="valg"?" · "+q.options.length+" alternativer":""} · ${n} svar`})),
+        el("div",{class:"acts"},
+          el("button",{class:"btn"+(q.id===S.current?" on":""),text:"Vis",onclick:()=>show(q.id)}),
+          el("button",{class:"btn",text:"Rediger",onclick:()=>openForm(q.id)}),
+          el("button",{class:"btn",text:"↑",title:"Flytt opp",onclick:()=>{ if(i>0){ [S.questions[i-1],S.questions[i]]=[S.questions[i],S.questions[i-1]]; save(); renderAll(); } }}),
+          el("button",{class:"btn danger",text:"Slett",onclick:()=>{
+            if (!confirm("Slette spørsmålet"+(n?` og ${n} svar`:"")+"?")) return;
+            S.questions.splice(i,1); delete S.answers[q.id];
+            if (S.current===q.id) S.current = S.questions[Math.min(i,S.questions.length-1)]?.id || null;
+            save(); renderAll(); broadcast();
+          }})));
+      box.append(item);
+    });
+  }
+  function show(id){ S.current=id; save(); renderAll(); broadcast(); }
+  function setType(t){
+    fType=t;
+    [...$("fTypes").children].forEach(b=>b.classList.toggle("on", b.dataset.t===t));
+    $("fOptsWrap").classList.toggle("hidden", t!=="valg");
+    $("fMultiLab").textContent = t==="valg" ? "Elevene kan krysse av flere alternativer" : "Elevene kan sende flere svar";
+  }
+  [...$("fTypes").children].forEach(b=>b.addEventListener("click",()=>setType(b.dataset.t)));
+  function openForm(id){
+    editing = id;
+    const q = id==="new" ? null : S.questions.find(x=>x.id===id);
+    $("fText").value = q?q.text:"";
+    $("fOpts").value = q?q.options.join("\n"):"";
+    $("fMulti").checked = q?q.multi:false;
+    setType(q?q.type:"tekst");
+    $("qForm").classList.remove("hidden"); $("bNewQ").classList.add("hidden");
+    $("fText").focus();
+    $("qForm").scrollIntoView({behavior:"smooth",block:"nearest"});
+  }
+  function closeForm(){ editing=null; $("qForm").classList.add("hidden"); $("bNewQ").classList.remove("hidden"); }
+  function saveForm(andShow){
+    const text = $("fText").value.trim();
+    if (!text){ $("fText").focus(); return; }
+    const opts = $("fOpts").value.split("\n").map(s=>clean(s,100)).filter(Boolean);
+    if (fType==="valg" && opts.length<2){ toast("Skriv minst to alternativer"); $("fOpts").focus(); return; }
+    let q;
+    if (editing==="new"){ q = mkQ(text, fType, fType==="valg"?opts:[], $("fMulti").checked); S.questions.push(q); }
+    else {
+      q = S.questions.find(x=>x.id===editing);
+      const typeChanged = q.type!==fType || (fType==="valg" && opts.join("\n")!==q.options.join("\n"));
+      if (typeChanged && ansOf(q.id).length && !confirm("Du har endret svartype eller alternativer. Eksisterende svar på dette spørsmålet slettes. Fortsette?")) return;
+      if (typeChanged){ S.answers[q.id]=[]; q.correct=[]; q.view=null; }
+      Object.assign(q,{text, type:fType, options: fType==="valg"?opts:[], multi:$("fMulti").checked});
+    }
+    closeForm(); save();
+    if (andShow || !S.current){ S.current=q.id; }
+    renderAll(); broadcast();
+    if (andShow) $("drawer").classList.remove("open");
+  }
+  $("bNewQ").onclick = ()=>openForm("new");
+  $("bSaveQ").onclick = ()=>saveForm(true);
+  $("bSaveOnly").onclick = ()=>saveForm(false);
+  $("bCancelQ").onclick = closeForm;
+
+  /* ---------- Knapper ---------- */
+  $("bQuestions").onclick = ()=>{ $("drawer").classList.toggle("open"); renderQList(); };
+  $("bCloseDrawer").onclick = ()=>$("drawer").classList.remove("open");
+  $("bReveal").onclick = ()=>{ const q=curQ(); if(!q) return; q.hideAns=!q.hideAns; save(); renderAll(); };
+  $("bOpen").onclick = ()=>{ const q=curQ(); if(!q) return; q.open=!q.open; save(); renderAll(); broadcast(); };
+  $("bClear").onclick = ()=>{ const q=curQ(); if(!q) return; const n=ansOf(q.id).length; if(!n) return; if(!confirm(`Fjerne alle ${n} svar på dette spørsmålet?`)) return; S.answers[q.id]=[]; q.correct=[]; save(); renderAll(); };
+  $("bPrev").onclick = ()=>{ const i=S.questions.indexOf(curQ()); if(i>0) show(S.questions[i-1].id); };
+  $("bNext").onclick = ()=>{ const i=S.questions.indexOf(curQ()); if(i<S.questions.length-1) show(S.questions[i+1].id); };
+  $("bBig").onclick = ()=>{ S.big=!S.big; document.body.classList.toggle("big",S.big); save(); renderAll(); };
+  $("bFull").onclick = ()=>{ if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); };
+  document.addEventListener("fullscreenchange", ()=>setTimeout(renderViz,150));
+  document.addEventListener("keydown", e=>{
+    if (e.target.closest("input,textarea,select")) return;
+    if (e.key==="ArrowRight") $("bNext").click();
+    else if (e.key==="ArrowLeft") $("bPrev").click();
+    else if (e.key==="Escape"){ $("overlay").classList.add("hidden"); $("drawer").classList.remove("open"); }
+  });
+  $("hJoin").onclick = ()=>$("overlay").classList.remove("hidden");
+  $("overlay").onclick = ()=>$("overlay").classList.add("hidden");
+
+  $("bNewSession").onclick = ()=>{
+    if (!confirm("Starte ny økt med ny kode? Alle svar slettes (spørsmålene beholdes). Elevene må koble til på nytt.")) return;
+    S.code = newCode(); S.answers = {}; S.questions.forEach(q=>{ q.correct=[]; q.open=true; q.hideAns=false; });
+    save(); location.reload();
+  };
+  $("bExport").onclick = ()=>{
+    const rows = [["Spørsmål nr","Spørsmål","Svartype","Svar","Tidspunkt","Skjult"]];
+    S.questions.forEach((q,i)=>{
+      for (const a of ansOf(q.id)){
+        const v = q.type==="valg" ? a.val.map(j=>q.options[j]).join(" | ") : a.val;
+        rows.push([i+1, q.text, TYPES[q.type], v, new Date(a.ts).toLocaleString("nb-NO"), a.hidden?"ja":""]);
+      }
+    });
+    const csv = "﻿"+rows.map(r=>r.map(c=>{ let s=String(c); if(/^[=+\-@]/.test(s)) s="'"+s; return '"'+s.replace(/"/g,'""')+'"'; }).join(";")).join("\r\n");
+    download(new Blob([csv],{type:"text/csv;charset=utf-8"}), `livesvar-${new Date().toISOString().slice(0,10)}.csv`);
+  };
+  $("bSaveSet").onclick = ()=>{
+    const set = {livesvar:1, questions:S.questions.map(q=>({text:q.text,type:q.type,options:q.options,multi:q.multi}))};
+    download(new Blob([JSON.stringify(set,null,2)],{type:"application/json"}), "sporsmalssett.json");
+  };
+  $("fImport").onchange = async e=>{
+    const f = e.target.files[0]; if(!f) return;
+    try{
+      const set = JSON.parse(await f.text());
+      const qs = (set.questions||[]).filter(q=>q && TYPES[q.type] && q.text).map(q=>mkQ(clean(q.text,500), q.type, q.type==="valg"?(q.options||[]).map(o=>clean(o,100)).filter(Boolean):[], !!q.multi));
+      if (!qs.length) throw 0;
+      const replace = S.questions.length && confirm(`Fant ${qs.length} spørsmål. OK = erstatt dagens liste, Avbryt = legg til nederst.`);
+      if (replace){ S.questions = qs; S.answers = {}; } else S.questions.push(...qs);
+      S.current = qs[0].id; save(); renderAll(); broadcast(); toast(`${qs.length} spørsmål lastet inn`);
+    } catch(err){ toast("Klarte ikke å lese filen"); }
+    e.target.value="";
+  };
+  function download(blob, name){ const a = el("a",{href:URL.createObjectURL(blob), download:name}); document.body.append(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},500); }
+
+  /* ---------- Kode og QR ---------- */
+  const joinUrl = baseUrl()+"?r="+S.code+srvSuffix();
+  const shortUrl = (location.host+location.pathname).replace(/index\.html$/,"").replace(/\/$/,"");
+  $("hCode").textContent = S.code; $("oCode").textContent = S.code;
+  $("hShortUrl").textContent = shortUrl; $("oUrl").textContent = shortUrl+"  ·  kode "+S.code;
+  if (typeof qrcode!=="undefined"){
+    const qr = qrcode(0,"M"); qr.addData(joinUrl); qr.make();
+    $("hQR").innerHTML = qr.createSvgTag({cellSize:4, margin:0, scalable:true});
+    $("oQR").innerHTML = qr.createSvgTag({cellSize:8, margin:2, scalable:true});
+  }
+
+  save();
+  renderAll();
+  startPeer();
+  window.addEventListener("beforeunload", ()=>{ try{ peer && peer.destroy(); }catch(e){} });
+}
+</script>
+</body>
+</html>
